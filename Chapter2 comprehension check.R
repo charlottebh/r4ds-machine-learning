@@ -98,6 +98,69 @@ overall_accuracy
 
 
 
+#####################################
+#Chapter2.2 comprehensive check
+
+p(disease|test +) = p(test+|disease)*p(disease)/(sens*prevl + (1-spe)*(1-prevl))
+0.85*0.02/(0.95*0.02+(1-0.9)*(1-0.02))
+
+
+set.seed(1) 
+disease <- sample(c(0,1), size=1e6, replace=TRUE, prob=c(0.98,0.02))
+test <- rep(NA, 1e6)
+test[disease==0] <- sample(c(0,1), size=sum(disease==0), replace=TRUE, prob=c(0.90,0.10))
+test[disease==1] <- sample(c(0,1), size=sum(disease==1), replace=TRUE, prob=c(0.15, 0.85))
+test
+mean(test == 1)
+p(disease|test -) = p(test - | disease)*p(disease)/((1-prev)*sepc+prev*(1-sens))
+
+NPV <- 1- ((1-0.85)*0.02/((1-0.02)*0.9+0.02*(1-0.85)))
+
+p(disease|test +) =p(test +|disease)*prev/(prev*sens+(1-prev)*(1-sens))
+PPV <- 0.85*0.02/(0.02*0.85+0.98*0.1)
+
+PPV/0.02
+
+##################################
+#2.2 Part 2 
+#Q6
+library(dslabs)
+data("heights")
+head(heights)
+p(male|height=x) = p(height=x|male)*p(male)/p(height=x)
+
+heights %>%
+  mutate(height = round(height)) %>%
+  group_by(height) %>%
+  summarize(p = mean(sex =="Male"))%>%
+  qplot(height, p, data =.)
+
+ps <- seq(0,1,0.1)
+heights %>%
+  mutate(g=cut(height, quantile(height, ps), include.lowest=TRUE))%>%
+  group_by(g)%>%
+  summarize(p = mean(sex =="Male"), height = mean(height))%>%
+  qplot(height, p, data = .)
+
+#Q8
+Sigma <- 9*matrix(c(1, 0.5, 0.5, 1), 2,2)
+dat <- MASS::mvrnorm(n = 10000, c(69,69), Sigma)%>%
+    data.frame() %>% setNames(c("x","y"))
+head(dat)
+plot(dat)
+
+ps <- seq(0,1,0.1)
+dat %>%
+  mutate(g = cut(x, quantile(x, ps), include.lowest = TRUE)) %>%
+  group_by(g) %>%
+  summarize(y = mean(y), x = mean(x)) %>%
+  qplot(x, y, data = .)
+
+
+
+
+
+
 
 
 
