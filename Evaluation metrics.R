@@ -52,11 +52,17 @@ y_hat <- factor(y_hat)
 mean(y_hat == test_set$sex)
 
 
+#2.1 comprehension check
+library(dslabs)
+options(download.file.method = "wininet") # Use on Windows
+read_mnist(
+  path = NULL,
+  download = FALSE,
+  destdir = tempdir(),
+  url = "https://www2.harvardx.harvard.edu/courses/IDS_08_v2_03/",
+  keep.files = TRUE
+)
 
-
-
-  
-  
 
 
 
