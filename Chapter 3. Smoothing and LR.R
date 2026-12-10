@@ -9,9 +9,9 @@ mnist_27$train %>%
 
 
 #smallest and largest values of x1 and x2
-if(!exists("mnist")) mnist<- read_mnist()
+if(!exists("mnist")) mnist<- read_mnist(path = "C:/Users/cbh02/OneDrive - New York State Office of Information Technology Services/Downloads")
 head(mnist_27)
-str(mnist_27)
+str(mnist)
 is <- mnist_27$index_train[c(which.min(mnist_27$train$x_1),
                              which.max(mnist_27$train$x_1)
                              )

@@ -249,3 +249,38 @@ dat_clean |>
   geom_point(size = 3, alpha = .5, color = "grey") +
   geom_line(aes(date, smooth), color = "purple")
 
+#q3
+library(broom)
+library(dslabs)
+mnist_27$train %>% 
+  glm(y ~ x_2, family = "binomial", data = .) %>%
+  tidy()
+qplot(x_2, y, data = mnist_27$train) # no use, since y is binary
+
+mnist_27$test |> ggplot(aes(y, x_2)) +
+  geom_point() + 
+  geom_smooth(method = loess, method.args = list(degree = 1))
+
+dat2 <- mnist_27$train %>%
+    mutate(y = ifelse(y == 7, 1, 0))
+length(dat2$y)
+fit <- loess(y ~x_2, degree=1, 
+             dat2)
+y_hat <- predict(fit, newdata=mnist_27$test) 
+y_hat <- factor(ifelse(y_hat >=0.5, 1, 0))
+class(y_hat)
+length(y_hat)
+test <- factor(ifelse(mnist_27$test$y == 7, 1, 0))
+length(test)
+test
+
+accuracy <- mean(y_hat== test, na.rm = TRUE)
+accuracy
+#note: Handling NA values: Added na.rm = TRUE to mean(). 
+#Because loess() cannot extrapolate outside the range of x_2 in the training set, 
+#predict() will produce NA for any extreme values in mnist_27$test, 
+#which would otherwise cause mean() to return NA.
+
+
+
+
