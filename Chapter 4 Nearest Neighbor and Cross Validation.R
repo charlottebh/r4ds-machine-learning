@@ -186,10 +186,152 @@ results2 <- lapply(k, cal) %>% bind_rows()
 results2$k[which.min(results2$accuracy)]
 
 ##########################################################
-
-
 #Chapter 4.2 
-#Choosing k
+#4.2.1. Choosing k
+ks <- seq(3, 251, 2)
+library(purrr)
+accuracy <- map_df(ks, function(k){
+  fit <- knn3( y ~. , data = mnist_27$train, k=k)
+  
+  y_hat <- predict(fit, mnist_27$train, type="class")
+  cm_train <- confusionMatrix(y_hat, mnist_27$train$y)
+  train_error <- cm_train$overall["Accuracy"]
+  
+  y_hat <- predict(fit, mnist_27$test, type="class")
+  cm_test <- confusionMatrix(y_hat, mnist_27$test$y)
+  test_error <- cm_test$overall["Accuracy"]
+  
+  tibble(train=train_error, test = test_error)
+  
+})
+
+str(accuracy)
+accuracy
+?gather()
+
+accuracy %>% mutate(k=ks) %>%
+  gather(set, accuracy, -k)%>% #wide to long table; gather every column except k, so k stays as it is
+  mutate(set = factor(set, levels=c("train", "test")))%>%
+  ggplot(aes(k, accuracy, color = set))+
+  geom_line()+
+  geom_point()
+
+ks[which.max(accuracy$test)]
+max(accuracy$test)
+##################################################
+#4.2.2 Bootstrap
+set.seed(1995)
+n <- 10^6
+income <- 10^(rnorm(n, log10(45000), log10(3)))
+qplot(log10(income), bins = 30, color = I("black"))
+
+m <- median(income)
+m
+#take a random sample and estimate the median
+N <- 100
+X <- sample(income, N)
+median(X)
+
+
+#Monte Carlo simulation to learn the distribution of M
+library(gridExtra)
+B <- 10^4
+M <- replicate(B, {
+  X <- sample(income, N) # these samples don't overlap!!
+  median(X) #the size of the Median sample is the same as the original sample.
+})
+p1 <- qplot(M, bins = 30, color = I("black"))
+p2 <- qplot(sample = scale(M), xlab="theoretical quantiles", 
+            ylab="sample quantiles")+
+  geom_abline() #check if normal distribution
+grid.arrange(p1, p2, ncol=2)
+#generate 95% CI based on Central Limit Theorem
+median(X) + 1.96*sd(X)/sqrt(N)*c(-1,1)
+#[1] 21017.93 55904.72
+
+#the CI based on the actual distribution of M:
+quantile(M, c(0.025, 0.975))
+#34437.72 59049.59 
+
+#Here you only have your one observed sample X. The bootstrap's idea is:
+#Treat your sample as if it were the population, and resample from it.
+#Construct bootstrap samples and an approximate distribution
+B <- 10^4
+M_star <- replicate(B, {
+  X_star <- sample(X, N, replace = TRUE) #these samples can overlap!
+  median(X_star)
+})
+#X_star is a bootstrap sample: a new dataset of the 
+#same size as X (100 values), built by randomly 
+#drawing from the 100 values in X with replacement.
+
+quantile(M_star, c(0.025, 0.975))
+#The confidence interval from the bootstrap is (30253, 56909).
+#the CI constructed using bootstrap is much closer to the theoretical distribution
+#compared to the random sample estimate.
+
+#################################################
+#Chapter 4.2 comprehension check
+#use createResample() from caret package to create boostrap samples
+library(dslabs)
+library(caret)
+
+data(mnist_27)
+set.seed(1995)
+indexes <- createResample(mnist_27$train$y, 10)
+
+str(indexes)
+unlist(indexes)
+sum(indexes$Resample01 == 7)
+
+#Option 1:
+sum(sum(indexes$Resample01 == 3),
+    sum(indexes$Resample02 == 3),
+    sum(indexes$Resample03 == 3),
+    sum(indexes$Resample04 == 3),
+    sum(indexes$Resample05 == 3),
+    sum(indexes$Resample06 == 3),
+    sum(indexes$Resample07 == 3),
+    sum(indexes$Resample08 == 3),
+    sum(indexes$Resample09 == 3),
+    sum(indexes$Resample10 == 3))
+
+#Option2:
+sum(unlist(indexes) == 3)
+
+#Option 3:
+cols <- sprintf("Resample%02d", 1:10)
+sum(unlist(indexes[cols])== 3)
+#Monte Carlo simulation
+set.seed(1)
+B <- 10^4
+results <- replicate(B, {
+  y <- rnorm(100, 0, 1)
+  q_hat <- quantile(y, 0.75)
+})
+E <- mean(results)
+sd <- sd(results)
+sd
+
+#Bootstrap
+set.seed(1)
+y <- rnorm(100,0,1)
+
+set.seed(1)
+B <- 10^4
+result_boot <- replicate(B,{
+  y_star <- sample(y, 100, replace = TRUE)
+  q_star <- quantile(y_star, 0.75)
+})
+mean(result_boot)
+sd(result_boot)
+
+
+
+
+
+
+
 
 
 
