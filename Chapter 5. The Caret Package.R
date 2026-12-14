@@ -178,6 +178,7 @@ acc <- sapply(folds, function(train_idx) {
 library(tidyverse)
 library(rpart)
 library(dslabs)
+library(caret)
 
 #fit a classification tree using the polls_2008 dataset
 #which contains only one predictor (day)
@@ -187,18 +188,49 @@ fit <- rpart(margin ~ . , data = polls_2008)
 plot(fit, margin = 0.1)
 text(fit, cex=0.75)
 
+#examine the fit from the classification tree model
 polls_2008 %>%
   mutate(y_hat = predict(fit))%>%
   ggplot()+
   geom_point(aes(day, margin))+
   geom_step(aes(day, y_hat), col="red")
 
+#fit a classification tree on the mnist data using cross
+#validation
+train_rpart <- train(y ~ ., 
+                     method = "rpart",
+                     tuneGrid= data.frame(cp = seq(0.0, 0.1, len=25)),
+                     data = mnist_27$train
+                     )
+#plot it
+plot(train_rpart)
+train_rpart$bestTune
 
+#compute accuracy
+confusionMatrix(predict(train_rpart, mnist_27$test), 
+                mnist_27$test$y)$overall["Accuracy"]
 
+#View final decision tree
+plot(train_rpart$finalModel, margin=0.1)#plot tree structure
+text(train_rpart$finalModel)#add text labels
 
+#load library for random forest
+install.packages("randomForest")
+library(randomForest)
+train_rf <- randomForest(y ~., data=mnist_27$train)
+confusionMatrix(predict(train_rf, mnist_27$test), mnist_27$test$y)$overall["Accuracy"]
 
+#use cross validation to choose parameter
+library(Rborist)
+train_rf_2 <- train(y ~., 
+                    method = "Rborist",
+                    tuneGrid = data.frame(predFixed = 2, minNode = c(3, 50)),
+                    data = mnist_27$train)
 
+confusionMatrix(predict(train_rf_2, mnist_27$test),
+                mnist_27$test$y)$overall["Accuracy"]
 
+train_rf_2$bestTune
 
 
 
