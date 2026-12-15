@@ -1,6 +1,6 @@
 #Chapter 5.2 comprehension check
 #Titanic excercise Part 1.
-
+#install.packages("titanic")
 library(titanic) #loads the titanic_train data
 library(caret)
 library(tidyverse)
@@ -110,7 +110,7 @@ fit_class <- train_set %>%
                            ))
 # Apply it to the test set
 p_fit_class <- test_set %>%
-  left_join(rule, by = "Pclass") 
+  left_join(fit_class, by = "Pclass") 
 p_fit_class%>%
   summarize(accuracy = mean(s_hat == Survived))
 
@@ -153,4 +153,110 @@ confusionMatrix(p_fit_sex_class$s_hat, test_set$Survived)
 F_meas(p_fit_sex$s_hat,test_set$Survived)
 F_meas(p_fit_class$s_hat, test_set$Survived)
 F_meas(p_fit_sex_class$s_hat, test_set$Survived)
+
+
+########################################################
+#Titanic Exercises Part2
+# Q7 - Survival by fare - loess
+library(caret)
+install.packages("gam")
+library(gam)
+?caret::train
+set.seed(1)
+fit_gamloess <- train(Survived ~ Fare, 
+                      data = train_set, 
+                      method = "gamLoess")
+
+confusionMatrix(predict(fit_gamloess, test_set), test_set$Survived)
+
+
+set.seed(1)
+fit_glm_age <- train(Survived ~ Age, 
+                      data = train_set, 
+                      method = "glm")
+
+confusionMatrix(predict(fit_glm_age, test_set), test_set$Survived)
+
+set.seed(1)
+str(train_set)
+fit_glm_4 <- train(Survived ~ Age + Sex + Pclass + Fare,
+                     data = train_set, 
+                     method = "glm")
+
+confusionMatrix(predict(fit_glm_4, test_set), test_set$Survived)
+
+set.seed(1)
+str(train_set)
+fit_glm_all <- train(Survived ~ .,
+                   data = train_set, 
+                   method = "glm")
+
+confusionMatrix(predict(fit_glm_all, test_set), test_set$Survived)
+
+
+#Q9a kNN model
+set.seed(6)
+fit_knn <- train(Survived ~ ., 
+                 data = train_set,
+                 method = "knn",
+                 tuneGrid = data.frame(k=seq(3, 51, 2)))
+
+confusionMatrix(predict(fit_knn, test_set), test_set$Survived)
+fit_knn$bestTune
+
+plot(fit_knn)
+fit_knn
+
+#Q10 cross-validation
+set.seed(8)
+control <- trainControl(method = "cv", # cv: cross-validation
+                        number=10,
+                        p = .9)
+fit_knn_cv <- train(Survived ~ .,
+                    data=train_set,
+                    method = "knn",
+                    tuneGrid = data.frame(k=seq(3, 51, 2)),
+                    trControl = control
+                    )
+ggplot(fit_knn_cv, highlight = TRUE)
+fit_knn_cv$bestTune
+confusionMatrix(predict(fit_knn_cv, test_set), test_set$Survived)
+
+
+#Q11a. classification tree model
+set.seed(10)
+fit_repart <- train(Survived ~ .,
+                    data = train_set,
+                    method = "rpart",
+                    tuneGrid = data.frame(cp=seq(0,0.05,0.002))
+                    )
+
+confusionMatrix(predict(fit_repart, test_set), test_set$Survived)
+fit_repart$bestTune
+plot(fit_repart$finalModel, margin=0.1)
+text(fit_repart$finalModel)
+
+install.packages("rpart.plot")
+library(rpart.plot)
+rpart.plot(fit_repart$finalModel)
+
+
+#Q12 Random forest
+set.seed(14)
+fit_rf <- train(Survived ~ .,
+                data = train_set,
+                method = "rf",
+                tuneGrid = data.frame(mtry=seq(1:7)),
+                ntree=100
+                )
+fit_rf$bestTune
+
+confusionMatrix(predict(fit_rf, test_set), test_set$Survived)
+
+
+
+
+
+
+
 
