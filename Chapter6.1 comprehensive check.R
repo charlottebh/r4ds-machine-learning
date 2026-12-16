@@ -24,8 +24,18 @@ y_hats
 # Alternative approach: 
 y_hats <- sapply(fits, predict, newdata = mnist_27$test)
 dim(y_hats)
+#Q2 alternative:
+pred <- sapply(fits, function(object)
+  predict(object, newdata=mnist_27$test)
+  )
+dim(pred)
 
 mean(y_hats == mnist_27$test$y)
+#Q3 alternative:
+acc <- colMeans(pred == mnist_27$test$y)
+acc
+mean(acc)
+
 colnames(y_hats) <- models
 str(y_hats)
 accuracies <- colMeans(y_hats == mnist_27$test$y)
@@ -65,4 +75,74 @@ data.frame(results)
 
 mean(results == mnist_27$test$y)
 
+#Q4 alternative
+votes <- rowMeans(pred == "7")
+votes
+y_hat <- ifelse(votes > 0.5, "7", "2")
+mean(y_hat == mnist_27$test$y)
+
+
+
+#Q5 - build upon Q4
+ind <- acc > mean(y_hat == mnist_27$test$y)
+ind
+sum(ind)
+models[ind]
+
+#Q6
+set.seed(1)
+
+fits <- lapply(models, function(model){ 
+  print(model)
+  train(y ~ ., method = model, data = mnist_27$train,
+        )
+}) 
+
+for(fit in fits){print(min(fit$results$Accuracy))}
+ 
+#correct code:
+acc_hat <- sapply(fits, function(fit) min(fit$results$Accuracy))
+mean(acc_hat)
+ 
+
+#Q7
+which(sapply(fits, function(fit) min(fit$results$Accuracy) >= 0.8))
+class(models)
+models3 <- models[c(3,5,6)]
+
+fits3 <- lapply(models3, function(model){ 
+  print(model)
+  train(y ~ ., method = model, data = mnist_27$train)
+}) 
+
+preds <- lapply(fits3, function(fit){
+  predict(fit, mnist_27$test, type="raw")
+})
+preds
+pred1 <-preds[[1]] 
+pred2 <- preds[[2]] 
+pred3 <- preds[[3]]
+str(pred3)
+
+
+df <- cbind(pred1, pred2, pred3)
+df
+
+votes <- apply(df, 1, function(row){
+  factor(as.numeric(names(which.max(table(row))))-1)
+})
+votes
+y <- factor(ifelse(mnist_27$test$y=="7",1,0))
+confusionMatrix(votes, y)
+
+#recommended code for Q7
+ind <- acc_hat >= 0.8
+votes <- rowMeans(pred[,ind] == "7") #rowMeans returns probability
+votes
+y_hat <- ifelse(votes>=0.5, 7, 2)
+mean(y_hat == mnist_27$test$y)
+
+
+
+ 
 
