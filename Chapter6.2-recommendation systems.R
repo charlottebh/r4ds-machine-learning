@@ -2,7 +2,8 @@
 
 library(dslabs)
 library(tidyverse)
-data("movieslens")
+library(dplyr)
+data("movielens")
 
 movielens %>% as_tibble()
 movielens %>%
@@ -26,6 +27,46 @@ test_set <- movielens[test_index,]
 test_set <- test_set %>% 
   semi_join(train_set, by = "movieId") %>%
   semi_join(train_set, by = "userId")
+
+#Building the Recommendation System
+RMSE <- function(true_ratings, predicted_ratings){
+  sqrt(mean((true_ratings - predicted_ratings)^2))
+}
+
+mu_hat <- mean(train_set$rating)
+mu_hat
+
+naive_rmse <- RMSE(test_set$rating, mu_hat)
+naive_rmse
+
+#any number other than that mu_hat would result into a higher RMSE
+predictions <- rep(2.5, nrow(test_set))
+RMSE(test_set$rating, predictions) #1.49
+
+#use least squares to estimate the bi in the following way:
+fit <- lm(rating ~ as.factor(userId), data=movielens)
+#but the above code is not recommended
+#use the following instead:
+mu_hat <- mean(train_set$rating)
+movie_avgs <- train_set %>%
+  group_by(movieId)%>%
+  summarize(b_i = mean(rating - mu_hat))
+
+predicted_ratings <- mu_hat + test_set %>% 
+    left_join(movie_avgs, by = 'movieId')%>%
+    pull(b_i)
+model_1_rmse <- RMSE(predicted_ratings, test_set$rating)
+model_1_rmse #0.989
+
+#We use the following code to compute the average rating
+#for user u for those that have rated 100 or more movies
+#and to plot the same.
+train_set %>% 
+  group_by(userId) %>% 
+  summarize(b_u = mean(rating)) %>% 
+  filter(n()>=100) %>%
+  ggplot(aes(b_u)) + 
+  geom_histogram(bins = 30, color = "black")
 
 
 
